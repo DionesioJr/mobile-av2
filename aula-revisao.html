@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aula de Revisão MOBILE: 2ª Avaliação</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --panel2: #273449; --line: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --accent2: #a78bfa;
+    --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #020617; color: var(--text); overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+
+  /* Palco 16:9 fixo (1280x720), escalado para caber na janela */
+  #stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px;
+    transform-origin: center center; background: var(--bg); overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,.6); }
+  .slide { position: absolute; inset: 0; padding: 56px 72px 64px; display: none; flex-direction: column;
+    background: radial-gradient(1200px 600px at 100% -10%, rgba(56,189,248,.10), transparent 60%), var(--bg); }
+  .slide.active { display: flex; animation: in .35s ease; }
+  @keyframes in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+  .tag { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+  h1 { font-size: 64px; line-height: 1.08; }
+  h2 { font-size: 40px; line-height: 1.15; margin-bottom: 22px; }
+  h3 { font-size: 22px; color: var(--accent2); margin-bottom: 8px; }
+  p, li { font-size: 24px; line-height: 1.45; }
+  ul { padding-left: 28px; } li { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  code { font-family: Consolas, "Cascadia Code", monospace; background: rgba(148,163,184,.16);
+    padding: 1px 7px; border-radius: 6px; font-size: .9em; color: #7dd3fc; }
+  pre { background: #0b1220; border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    border-radius: 10px; padding: 16px 20px; font-size: 20px; line-height: 1.5; overflow: hidden; margin: 8px 0; }
+  pre code { background: none; padding: 0; color: #e2e8f0; font-size: 1em; }
+  .k { color: #c084fc; } .s { color: #86efac; } .c { color: #64748b; } .f { color: #7dd3fc; } .n { color: #fbbf24; }
+
+  .cols { display: grid; gap: 24px; flex: 1; min-height: 0; }
+  .c2 { grid-template-columns: 1fr 1fr; } .c3 { grid-template-columns: repeat(3, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
+  .card p, .card li { font-size: 21px; }
+  .card.ok { border-color: rgba(74,222,128,.5); } .card.bad { border-color: rgba(248,113,113,.5); }
+  .tip, .warn, .qref { border-radius: 12px; padding: 12px 18px; font-size: 20px; margin-top: 12px; line-height: 1.4; }
+  .tip { background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.4); }
+  .warn { background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.45); }
+  .qref { margin-top: auto; background: transparent; border: 1px dashed var(--line); color: var(--muted); font-size: 18px; padding: 8px 14px; }
+  .qref b { color: var(--accent); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 21px; }
+  th, td { padding: 9px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { color: var(--accent); font-size: 17px; text-transform: uppercase; letter-spacing: .08em; }
+
+  .flow { display: flex; align-items: center; gap: 14px; margin: 14px 0; }
+  .step { flex: 1; background: var(--panel); border: 2px solid var(--accent); border-radius: 14px; padding: 16px; text-align: center; }
+  .step b { display: block; font-size: 26px; color: var(--accent); font-family: Consolas, monospace; }
+  .step span { font-size: 17px; color: var(--muted); }
+  .arrow { font-size: 32px; color: var(--muted); }
+
+  .cover { justify-content: center; }
+  .cover h1 span { color: var(--accent); }
+  .cover p { font-size: 28px; color: var(--muted); margin-top: 18px; }
+  .agenda { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .agenda .card { display: flex; gap: 16px; align-items: center; }
+  .agenda .num { font-size: 40px; font-weight: 800; color: var(--accent); }
+  .agenda b { font-size: 24px; display: block; } .agenda span { color: var(--muted); font-size: 18px; }
+
+  /* Rodapé e controles */
+  #bar { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--accent); width: 0; transition: width .25s; z-index: 5; }
+  #hud { position: absolute; right: 24px; bottom: 14px; font-size: 16px; color: var(--muted); z-index: 5; display: flex; gap: 14px; align-items: center; }
+  #hud button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px 12px; font-size: 16px; cursor: pointer; }
+  #hud button:hover { border-color: var(--accent); }
+  #brand { position: absolute; left: 72px; bottom: 14px; font-size: 15px; color: var(--muted); z-index: 5; }
+
+  @media print {
+    html, body { overflow: visible; background: #fff; }
+    #stage { position: static; transform: none !important; width: auto; height: auto; box-shadow: none; }
+    .slide { display: flex !important; position: relative; width: 1280px; height: 720px; page-break-after: always; animation: none; }
+    #hud, #bar, #brand { display: none; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. CAPA -->
+<section class="slide cover">
+  <div class="tag">Aula de revisão</div>
+  <h1>MOBILE<br><span>2ª Avaliação</span></h1>
+  <p>Permissões · Câmera · Notificações push · Geolocalização · SQLite · useEffect</p>
+  <p style="font-size:20px">Use as setas ← → para navegar · F para tela cheia</p>
+</section>
+
+<section class="slide">
+  <div class="tag">Roteiro</div>
+  <h2>O que vamos revisar</h2>
+  <div class="agenda">
+    <div class="card"><div class="num">1</div><div><b>Permissões</b><span>pedir em tempo de execução, tratar a negativa</span></div></div>
+    <div class="card"><div class="num">2</div><div><b>Câmera e imagens</b><span>assincronismo, URI, cancelamento</span></div></div>
+    <div class="card"><div class="num">3</div><div><b>Notificações</b><span>local e push, token, servidor</span></div></div>
+    <div class="card"><div class="num">4</div><div><b>Geolocalização</b><span>coordenadas, precisão, bateria</span></div></div>
+    <div class="card"><div class="num">5</div><div><b>SQLite e useEffect</b><span>comandos SQL, persistência, limpeza</span></div></div>
+    <div class="card"><div class="num">6</div><div><b>Como resolver a prova</b><span>afirmações I, II, III · asserção e razão · saída de código</span></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="tag">Visão geral</div>
+  <h2>Usando recursos do aparelho</h2>
+  <div class="flow">
+    <div class="step"><b>Permissão</b><span>o usuário autoriza?</span></div><div class="arrow">→</div>
+    <div class="step"><b>Operação</b><span>assíncrona: use await</span></div><div class="arrow">→</div>
+    <div class="step"><b>Resultado</b><span>sucesso, cancelamento ou falha</span></div><div class="arrow">→</div>
+    <div class="step"><b>Tela / banco</b><span>atualizar e guardar</span></div>
+  </div>
+  <div class="tip"><b>Ideia central:</b> com câmera, microfone e localização, nunca presuma que o usuário autorizou ou concluiu a ação.</div>
+  <div class="warn"><b>Não são requisitos</b> para usar a câmera: estar publicado em loja, desligar notificações ou ter internet.</div>
+</section>
+
+<section class="slide">
+  <div class="tag">1 · Permissões</div>
+  <h2>Pedir em tempo de execução</h2>
+  <div class="cols c2">
+    <pre style="font-size:17px"><code><span class="k">async function</span> gravarRecado() {
+  <span class="k">const</span> { granted } =
+    <span class="k">await</span> <span class="f">pedirPermissaoMicrofone</span>();
+
+  <span class="k">if</span> (!granted) {
+    setAviso(<span class="s">"Libere o microfone"</span>);
+    <span class="k">return</span>;
+  }
+
+  iniciarGravacao();
+}</code></pre>
+    <div>
+      <ul>
+        <li>Instalar o app <b>não</b> concede acesso à câmera, ao microfone ou à localização.</li>
+        <li>Peça <b>antes do primeiro uso</b> do recurso.</li>
+        <li>Se for negada: <b>explique</b> e mantenha o resto funcionando.</li>
+        <li>Não insista em laço nem encerre o app.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="qref">No simulado, tema: <b>Permissões</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">2 · Câmera</div>
+  <h2>A captura é assíncrona e devolve um caminho</h2>
+  <div class="cols c2">
+    <pre style="font-size:17px"><code><span class="k">const</span> retorno =
+  <span class="k">await</span> ImagePicker.<span class="f">launchCameraAsync</span>({
+    quality: <span class="n">0.7</span>,
+  });
+
+<span class="c">// formato do retorno (sucesso)</span>
+{
+  canceled: <span class="n">false</span>,
+  assets: [{ uri: <span class="s">"file:///.../a1.jpg"</span>,
+             width: <span class="n">3000</span>, height: <span class="n">4000</span> }]
+}</code></pre>
+    <div>
+      <ul>
+        <li><code>await</code> pausa <b>só aquela função</b>; a interface continua respondendo.</li>
+        <li><code>uri</code> é o <b>caminho do arquivo</b> no aparelho.</li>
+        <li>Exibir: <code>&lt;Image source={{ uri }} /&gt;</code></li>
+        <li><code>quality</code> (0 a 1) reduz o tamanho do arquivo.</li>
+        <li>Galeria: <code>launchImageLibraryAsync</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="qref">No simulado, tema: <b>Câmera</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">2 · Câmera</div>
+  <h2>E se o usuário desistir?</h2>
+  <div class="cols c2">
+    <pre style="font-size:18px"><code><span class="k">const</span> r = <span class="k">await</span> ImagePicker
+  .<span class="f">launchImageLibraryAsync</span>();
+
+<span class="k">if</span> (r.canceled) {
+  console.log(<span class="s">"desistiu"</span>);
+  <span class="k">return</span>;
+}
+
+setAvatar(r.assets[<span class="n">0</span>].uri);
+console.log(<span class="s">"avatar trocado"</span>);</code></pre>
+    <div>
+      <table>
+        <tr><th>Ação</th><th>Console</th><th>avatar</th></tr>
+        <tr><td>Cancelou</td><td><code>desistiu</code></td><td>não muda</td></tr>
+        <tr><td>Confirmou</td><td><code>avatar trocado</code></td><td>nova URI</td></tr>
+      </table>
+      <div class="tip">Cancelar <b>não é erro</b>: não lança exceção. O retorno traz <code>canceled: true</code> e o código segue.</div>
+      <div class="warn">Veja <b>onde</b> cada linha está: dentro do <code>if</code>, fora dele ou depois de um <code>return</code>.</div>
+    </div>
+  </div>
+  <div class="qref">No simulado, tema: <b>Câmera</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">3 · Notificações</div>
+  <h2>Como uma push chega ao aparelho</h2>
+  <div class="flow">
+    <div class="step"><b>App</b><span>pede permissão e obtém o token</span></div><div class="arrow">→</div>
+    <div class="step"><b>Servidor</b><span>guarda o token e dispara o envio</span></div><div class="arrow">→</div>
+    <div class="step"><b>FCM / APNs</b><span>serviço da plataforma</span></div><div class="arrow">→</div>
+    <div class="step"><b>Aparelho</b><span>o sistema exibe o aviso</span></div>
+  </div>
+  <div class="cols c3">
+    <div class="card"><h3>Token</h3><p>Identifica o app <b>naquele aparelho</b>. Não é o número do telefone. Pode mudar.</p></div>
+    <div class="card"><h3>App fechado</h3><p>Quem entrega é o <b>sistema operacional</b>, então o aviso pode chegar sem o app aberto.</p></div>
+    <div class="card"><h3>Sem garantia</h3><p>O usuário pode desativar e a rede pode falhar. Guarde o essencial <b>também no app</b>.</p></div>
+  </div>
+  <div class="qref">No simulado, tema: <b>Notificações</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">3 · Notificações</div>
+  <h2>Local ou push?</h2>
+  <table>
+    <tr><th></th><th>Local</th><th>Push (remota)</th></tr>
+    <tr><td><b>Quem dispara</b></td><td>o próprio aparelho</td><td>um servidor</td></tr>
+    <tr><td><b>Precisa de rede</b></td><td>não</td><td>sim</td></tr>
+    <tr><td><b>Precisa de token</b></td><td>não</td><td>sim</td></tr>
+    <tr><td><b>Exemplo</b></td><td>alarme de remédio no horário escolhido</td><td>“o professor publicou uma nota”</td></tr>
+  </table>
+  <div class="tip"><b>Ao tocar no aviso:</b> envie um identificador nos <b>dados</b> da notificação para o app abrir a tela certa.</div>
+  <div class="warn">Notificação <b>não é banco de dados</b>: não substitui o armazenamento do histórico.</div>
+  <div class="qref">No simulado, tema: <b>Notificações</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">4 · Geolocalização</div>
+  <h2>O que a leitura devolve</h2>
+  <div class="cols c2">
+    <pre style="font-size:18px"><code><span class="k">const</span> pos = <span class="k">await</span>
+  Location.<span class="f">getCurrentPositionAsync</span>();
+
+pos.coords.latitude   <span class="c">// -7.99</span>
+pos.coords.longitude  <span class="c">// -34.84</span>
+pos.coords.accuracy   <span class="c">// 20 (metros)</span>
+pos.timestamp         <span class="c">// instante</span></code></pre>
+    <div>
+      <ul>
+        <li>Os dados de posição ficam dentro de <code>coords</code>.</li>
+        <li><code>accuracy</code> é a margem de incerteza: <b>menor = melhor</b>.</li>
+        <li><b>Não vem endereço.</b> Para isso há a geocodificação reversa (<code>reverseGeocodeAsync</code>).</li>
+        <li>Também não vem rota nem operadora.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="qref">No simulado, tema: <b>Geolocalização</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">4 · Geolocalização</div>
+  <h2>Precisão, bateria e serviço desligado</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Precisão</h3><p>Configurável. <b>Mais precisão, mais energia.</b> Peça só o necessário para a função.</p></div>
+    <div class="card"><h3>Frequência</h3><p><code>getCurrentPositionAsync</code>: uma leitura.<br><code>watchPositionAsync</code>: contínua, <b>gasta mais</b>.</p></div>
+    <div class="card"><h3>Permissão ≠ GPS ligado</h3><p>A autorização <b>não liga</b> o serviço de localização. Verifique com <code style="font-size:17px">hasServicesEnabledAsync</code> e trate a falha.</p></div>
+  </div>
+  <div class="tip"><b>Pense no caso de uso:</b> saber a cidade não exige a mesma precisão que a navegação curva a curva.</div>
+  <div class="qref">No simulado, tema: <b>Geolocalização</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">5 · SQLite</div>
+  <h2>Comandos SQL essenciais</h2>
+  <table style="font-size:19px">
+    <tr><th>Objetivo</th><th>Comando</th></tr>
+    <tr><td>Criar a tabela</td><td><code>CREATE TABLE IF NOT EXISTS livros (id INTEGER PRIMARY KEY, titulo TEXT, lido INTEGER)</code></td></tr>
+    <tr><td>Inserir</td><td><code>INSERT INTO livros (titulo, lido) VALUES ('Duna', 0)</code></td></tr>
+    <tr><td>Consultar e filtrar</td><td><code>SELECT * FROM livros WHERE lido = 0 ORDER BY titulo</code></td></tr>
+    <tr><td>Contar</td><td><code>SELECT COUNT(*) FROM livros WHERE lido = 1</code></td></tr>
+    <tr><td>Alterar</td><td><code>UPDATE livros SET lido = 1 WHERE id = 3</code></td></tr>
+    <tr><td>Apagar</td><td><code>DELETE FROM livros WHERE id = 3</code></td></tr>
+  </table>
+  <div class="warn"><b>Cuidado:</b> <code>UPDATE</code> ou <code>DELETE</code> sem <code>WHERE</code> atinge <b>todas as linhas</b>. Verdadeiro/falso costuma ser <code>1</code>/<code>0</code>.</div>
+  <div class="qref">No simulado, tema: <b>SQLite</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">5 · SQLite</div>
+  <h2>Teste de mesa em SQL</h2>
+  <div class="cols c2">
+    <pre style="font-size:18px"><code><span class="c">-- tabela vazia</span>
+INSERT INTO livros (titulo, lido)
+ VALUES (<span class="s">'Duna'</span>, <span class="n">1</span>), (<span class="s">'Ensaio'</span>, <span class="n">1</span>),
+        (<span class="s">'Iracema'</span>, <span class="n">0</span>);
+
+UPDATE livros SET lido = <span class="n">0</span>
+ WHERE titulo = <span class="s">'Duna'</span>;
+
+SELECT COUNT(*) FROM livros
+ WHERE lido = <span class="n">1</span>;</code></pre>
+    <div>
+      <table>
+        <tr><th>Título</th><th>Antes</th><th>Depois</th></tr>
+        <tr><td>Duna</td><td>1</td><td><b>0</b></td></tr>
+        <tr><td>Ensaio</td><td>1</td><td>1</td></tr>
+        <tr><td>Iracema</td><td>0</td><td>0</td></tr>
+      </table>
+      <div class="tip">Resultado: <b>1</b>. Anote a tabela e atualize a cada comando, <b>na ordem</b>.</div>
+    </div>
+  </div>
+  <div class="qref">No simulado, tema: <b>SQLite</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">5 · SQLite no app</div>
+  <h2>Persistir dados e imagens</h2>
+  <pre style="font-size:18px"><code><span class="k">const</span> db = <span class="k">await</span> SQLite.<span class="f">openDatabaseAsync</span>(<span class="s">"app.db"</span>);
+
+<span class="k">await</span> db.<span class="f">runAsync</span>(<span class="s">"INSERT INTO recibos (descricao, uri) VALUES (?, ?)"</span>,
+                  [descricao, uri]);
+
+<span class="k">const</span> lista = <span class="k">await</span> db.<span class="f">getAllAsync</span>(<span class="s">"SELECT * FROM recibos"</span>);</code></pre>
+  <div class="cols c3">
+    <div class="card"><h3>Estado × banco</h3><p><code>useState</code> some ao fechar o app. O banco <b>permanece</b> e funciona sem internet.</p></div>
+    <div class="card"><h3>Imagens</h3><p>Grave a <b>URI</b>. Se o arquivo precisa durar, copie-o para uma pasta permanente.</p></div>
+    <div class="card"><h3>Parâmetros <code>?</code></h3><p>Não concatene texto do usuário no SQL: evita erros e <b>injeção</b>.</p></div>
+  </div>
+  <div class="qref">No simulado, tema: <b>SQLite</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">6 · Ciclo de vida</div>
+  <h2><code>useEffect</code>: quando roda e como limpar</h2>
+  <div class="cols c2">
+    <pre style="font-size:19px"><code><span class="f">useEffect</span>(() =&gt; {
+  <span class="k">const</span> id = setInterval(tique, <span class="n">1000</span>);
+
+  <span class="k">return</span> () =&gt; clearInterval(id);
+}, []);</code></pre>
+    <div>
+      <table>
+        <tr><th>Dependências</th><th>Quando o efeito roda</th></tr>
+        <tr><td><code>[]</code></td><td>na montagem</td></tr>
+        <tr><td><code>[busca]</code></td><td>na montagem e quando <code>busca</code> muda</td></tr>
+        <tr><td>sem arranjo</td><td>após toda renderização</td></tr>
+      </table>
+      <div class="tip">A função <b>retornada</b> é a limpeza: roda na desmontagem e antes de o efeito rodar de novo.</div>
+    </div>
+  </div>
+  <div class="warn">Desmontar o componente <b>não</b> encerra sozinho temporizadores e inscrições que você iniciou.</div>
+  <div class="qref">No simulado, tema: <b>useEffect</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">6 · Ciclo de vida + localização</div>
+  <h2>Acompanhar posição e saber parar</h2>
+  <div class="cols c2">
+    <pre style="font-size:16px"><code>useEffect(() =&gt; {
+  <span class="k">let</span> inscricao: Location.LocationSubscription;
+  <span class="k">let</span> ativo = <span class="n">true</span>;
+
+  Location.<span class="f">watchPositionAsync</span>(
+    { distanceInterval: <span class="n">10</span> },
+    (p) =&gt; setPonto(p.coords)
+  ).then((s) =&gt; {
+    <span class="k">if</span> (ativo) inscricao = s;
+    <span class="k">else</span> s.remove();
+  });
+
+  <span class="k">return</span> () =&gt; {
+    ativo = <span class="n">false</span>;
+    inscricao?.<span class="f">remove</span>();
+  };
+}, []);</code></pre>
+    <div>
+      <ul>
+        <li><code>watchPositionAsync</code> entrega uma <b>inscrição</b>.</li>
+        <li><code>remove()</code> cancela as atualizações.</li>
+        <li>Quem inicia um acompanhamento é responsável por <b>encerrá-lo</b>.</li>
+        <li><code>ativo</code> cobre o caso de sair <b>antes</b> de a inscrição ficar pronta.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="qref">No simulado, tema: <b>useEffect</b></div>
+</section>
+
+<section class="slide">
+  <div class="tag">Estratégia de prova</div>
+  <h2>Tipos de questão e como atacar</h2>
+  <div class="cols c3">
+    <div class="card"><h3>Saída de código</h3>
+      <p>Faça <b>teste de mesa</b>. Observe o <code>await</code>, o <code>if</code>, o <code>return</code> e a ordem dos comandos SQL.</p></div>
+    <div class="card"><h3>Afirmações I, II, III</h3>
+      <p>Julgue <b>cada uma separadamente</b> (V ou F) e só então procure a alternativa. Desconfie de “sempre”, “somente” e “automaticamente”.</p></div>
+    <div class="card"><h3>Asserção e razão</h3>
+      <p>1) I é verdadeira? 2) II é verdadeira? 3) Se ambas, o <b>PORQUE</b> explica a I? Se não, “verdadeiras, mas não justifica”.</p></div>
+  </div>
+  <div class="tip"><b>Leia o enunciado até o fim:</b> o cenário (cancelou, negou, saiu da tela) muda a resposta.</div>
+</section>
+
+<section class="slide">
+  <div class="tag">Resumo</div>
+  <h2>Cola rápida para a prova</h2>
+  <table style="font-size:19px">
+    <tr><th>Tema</th><th>Lembre-se</th></tr>
+    <tr><td>Permissões</td><td>Pedir em tempo de execução · tratar a negativa</td></tr>
+    <tr><td>Câmera</td><td><code>await</code> · <code>canceled</code> · <code>assets[0].uri</code> é um caminho de arquivo</td></tr>
+    <tr><td>Notificações</td><td>Local = aparelho · push = servidor + token + serviço da plataforma</td></tr>
+    <tr><td>Geolocalização</td><td><code>coords</code> · precisão custa bateria · permissão não liga o GPS</td></tr>
+    <tr><td>SQLite</td><td><code>INSERT</code> · <code>SELECT ... WHERE</code> · <code>UPDATE ... SET</code> · <code>DELETE</code> · <code>COUNT</code></td></tr>
+    <tr><td>useEffect</td><td>Dependências definem quando roda · retorne a limpeza</td></tr>
+  </table>
+</section>
+
+<section class="slide cover">
+  <div class="tag">Hora de praticar</div>
+  <h1>Agora é com você 🚀</h1>
+  <p>Abra o simulado (<code>index.html</code>), responda as questões e use o gabarito comentado para fechar as lacunas.</p>
+  <p style="font-size:20px">Dica: depois de errar, explique com suas palavras por que cada alternativa estava errada.</p>
+</section>
+
+<div id="bar"></div>
+<div id="brand">Revisão MOBILE · 2ª Avaliação</div>
+<div id="hud"><span id="count"></span><button id="prev" title="Anterior">←</button><button id="next" title="Próximo">→</button><button id="full" title="Tela cheia (F)">⛶</button></div>
+</div>
+
+<script>
+(function () {
+  const stage = document.getElementById('stage');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const bar = document.getElementById('bar'), count = document.getElementById('count');
+  let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  function fit() {
+    const k = Math.min(innerWidth / 1280, innerHeight / 720);
+    stage.style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+  }
+  function full() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'f') full();
+  });
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('full').onclick = full;
+  stage.addEventListener('click', e => { if (!e.target.closest('#hud')) show(i + (e.clientX > innerWidth / 2 ? 1 : -1)); });
+  fit(); show(i);
+})();
+</script>
+</body>
+</html>

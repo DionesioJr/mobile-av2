@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão MOBILE: 2ª Avaliação</title>
+<link rel="stylesheet" href="style.css">
+<!-- A ordem importa: os dados e o componente precisam carregar antes do Alpine -->
+<script defer src="questoes.js"></script>
+<script defer src="script.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+</head>
+<body x-data="revisao" x-cloak @keydown.window="atalho($event)">
+
+<header>
+  <h1>Revisão de MOBILE <small>2ª Avaliação</small></h1>
+  <div class="spacer"></div>
+  <div class="tools">
+    <template x-if="fase === 'prova'">
+      <span class="timer" :class="alerta" title="Tempo restante" x-text="'⏱ ' + relogio"></span>
+    </template>
+    <template x-if="fase === 'prova'">
+      <button class="finish" @click="pedirFim()">Finalizar prova</button>
+    </template>
+  </div>
+</header>
+<div class="progress" x-show="fase === 'prova'"><div :style="{ width: (respondidas / total * 100) + '%' }"></div></div>
+
+<main>
+
+  <!-- ================= INÍCIO ================= -->
+  <template x-if="fase === 'inicio'">
+    <div class="card start">
+      <div class="qtopic">Simulado</div>
+      <h2>Pronto para a prova?</h2>
+      <ul class="rules">
+        <li><strong>2 horas</strong> de limite. O cronômetro começa ao clicar em iniciar.</li>
+        <li>Ao zerar o tempo, a prova é encerrada e corrigida automaticamente.</li>
+        <li>Você pode trocar de resposta e marcar questões para revisar antes de finalizar.</li>
+        <li>O gabarito comentado só aparece depois de finalizar.</li>
+      </ul>
+      <p class="choose">Quantas questões?</p>
+      <div class="qtd">
+        <template x-for="n in opcoes" :key="n">
+          <button :class="{ sel: qtdEscolhida === n }" @click="qtdEscolhida = n"
+                  x-text="n === Q.length ? `Todas (${n})` : n"></button>
+        </template>
+      </div>
+      <div class="controls" style="justify-content:center">
+        <button class="primary big-btn" @click="iniciar()">▶ Iniciar prova</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- ================= PROVA ================= -->
+  <template x-if="fase === 'prova'">
+    <div>
+      <div class="navgrid">
+        <template x-for="(idx, p) in ordem" :key="idx">
+          <button :class="classeNav(idx, p)" :title="`Questão ${p + 1}`" @click="irPara(p)" x-text="p + 1"></button>
+        </template>
+      </div>
+
+      <div class="card">
+        <div class="qhead">
+          <span class="qnum" x-text="'QUESTÃO ' + String(pos + 1).padStart(2, '0') + ' / ' + total"></span>
+          <span class="qtopic" x-text="q.tema"></span>
+          <button class="flagbtn" :class="{ on: marcadas[idx] }" @click="marcar()"
+                  x-text="marcadas[idx] ? '⚑ Marcada' : '⚐ Marcar para revisar'"></button>
+        </div>
+        <div class="qbody" x-html="renderBlocos(q.blocos)"></div>
+
+        <div class="options">
+          <!-- a chave inclui a questão para recriar os botões a cada troca -->
+          <template x-for="(txt, i) in q.op" :key="idx + '-' + i">
+            <button class="opt" :class="{ picked: respostas[idx] === i }" @click="escolher(i)">
+              <span class="letter" x-text="LETRAS[i]"></span>
+              <span class="txt" x-html="inline(txt)"></span>
+            </button>
+          </template>
+        </div>
+
+        <div class="controls">
+          <button @click="ir(-1)" :disabled="pos === 0">← Anterior</button>
+          <button class="primary" x-show="!ultima" @click="ir(1)">Próxima →</button>
+          <button class="primary" x-show="ultima" @click="pedirFim()">Finalizar prova</button>
+          <span class="hint">Atalhos: A a E responder · ←/→ navegar · M marcar</span>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ================= RESULTADO ================= -->
+  <template x-if="fase === 'resultado'">
+    <div>
+      <div class="card result">
+        <div class="qtopic" x-text="esgotou ? '⏰ Tempo esgotado: prova encerrada' : 'Resultado da prova'"></div>
+        <div class="big" :class="pct >= 80 ? 'hi' : pct >= 60 ? 'mid' : 'lo'" x-text="`${acertos} / ${total}`"></div>
+        <div class="msg" x-text="`${pct}% de acerto · nota ${nota}`"></div>
+        <div class="msg2" x-text="mensagem"></div>
+
+        <div class="stats">
+          <div class="stat ok"><b x-text="acertos"></b><span>acertos</span></div>
+          <div class="stat bad"><b x-text="erros"></b><span>erros</span></div>
+          <div class="stat blank"><b x-text="faltam"></b><span>em branco</span></div>
+          <div class="stat"><b x-text="tempoUsado"></b><span>tempo gasto</span></div>
+          <div class="stat"><b x-text="tempoMedio"></b><span>média / resposta</span></div>
+        </div>
+
+        <div class="split" x-show="total">
+          <div class="bar ok" :style="{ width: (acertos / total * 100) + '%' }"></div>
+          <div class="bar bad" :style="{ width: (erros / total * 100) + '%' }"></div>
+          <div class="bar blank" :style="{ width: (faltam / total * 100) + '%' }"></div>
+        </div>
+
+        <h3>Desempenho por tema</h3>
+        <div class="themes">
+          <template x-for="t in porTema" :key="t.tema">
+            <div class="theme">
+              <span class="tname" x-text="t.tema"></span>
+              <div class="tbar"><div :class="t.pct >= 80 ? 'hi' : t.pct >= 60 ? 'mid' : 'lo'" :style="{ width: t.pct + '%' }"></div></div>
+              <span class="tval" x-text="`${t.acertos}/${t.total}`"></span>
+            </div>
+          </template>
+        </div>
+
+        <h3>Mapa de questões <small>(clique para ver o comentário)</small></h3>
+        <div class="navgrid center">
+          <template x-for="(idx, p) in ordem" :key="idx">
+            <button :class="situacao(idx)" @click="verQuestao(p)" x-text="p + 1"></button>
+          </template>
+        </div>
+
+        <div class="controls" style="justify-content:center">
+          <button class="primary" @click="novaProva()">Nova prova</button>
+        </div>
+      </div>
+
+      <h2 class="gabtitle">Gabarito comentado</h2>
+      <div class="filters">
+        <button :class="{ sel: filtro === 'todas' }" @click="filtro = 'todas'" x-text="`Todas (${total})`"></button>
+        <button :class="{ sel: filtro === 'bad' }" @click="filtro = 'bad'" x-text="`Erradas (${erros})`"></button>
+        <button :class="{ sel: filtro === 'blank' }" @click="filtro = 'blank'" x-text="`Em branco (${faltam})`"></button>
+        <button :class="{ sel: filtro === 'ok' }" @click="filtro = 'ok'" x-text="`Certas (${acertos})`"></button>
+      </div>
+
+      <template x-for="o in gabarito" :key="o.idx">
+        <div class="card gab" :id="'gab-' + o.p">
+          <div class="qhead">
+            <span class="qnum" x-text="'QUESTÃO ' + String(o.p + 1).padStart(2, '0')"></span>
+            <span class="qtopic" x-text="o.q.tema"></span>
+          </div>
+          <div class="qbody" x-html="renderBlocos(o.q.blocos)"></div>
+          <div class="options">
+            <template x-for="(txt, i) in o.q.op" :key="o.idx + '-' + i">
+              <div class="opt static" :class="classeGab(o, i)">
+                <span class="letter" x-text="LETRAS[i]"></span>
+                <span class="txt" x-html="inline(txt) + marcaGab(o, i)"></span>
+              </div>
+            </template>
+          </div>
+          <div class="feedback" :class="o.st">
+            <strong class="title" x-text="tituloGab(o)"></strong>
+            <span x-html="inline(o.q.exp)"></span>
+          </div>
+        </div>
+      </template>
+      <p class="empty" x-show="!gabarito.length">Nenhuma questão neste filtro. 🎉</p>
+    </div>
+  </template>
+
+  <!-- ================= CONFIRMAÇÃO ================= -->
+  <div class="modal" x-show="confirmando" x-transition.opacity @click.self="confirmando = false">
+    <div class="dialog">
+      <h3>Finalizar a prova?</h3>
+      <p>
+        <template x-if="faltam"><span><strong x-text="faltam"></strong> questão(ões) sem resposta. </span></template>
+        Depois de finalizar não será possível alterar as respostas.
+      </p>
+      <div class="controls" style="justify-content:flex-end">
+        <button @click="confirmando = false">Continuar prova</button>
+        <button class="primary" @click="finalizar(false)">Finalizar</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>
