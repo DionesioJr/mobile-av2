@@ -43,6 +43,12 @@
     padding: 6px 12px; border-radius: 8px; cursor: pointer;
   }
   .tools button:hover { background: rgba(255,255,255,.22); }
+  .aula-link {
+    font-size: .72rem; color: #fff; text-decoration: none; white-space: nowrap;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    padding: 6px 12px; border-radius: 8px;
+  }
+  .aula-link:hover { background: rgba(255,255,255,.22); }
   .score-pill {
     font-size: .75rem; background: var(--accent); padding: 6px 14px; border-radius: 999px; font-weight: 600;
   }

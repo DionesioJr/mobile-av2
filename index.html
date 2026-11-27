@@ -16,6 +16,7 @@
   <h1>Revisão de MOBILE <small>2ª Avaliação</small></h1>
   <div class="spacer"></div>
   <div class="tools">
+    <a class="aula-link" href="aula-revisao.html" x-show="fase !== 'prova'">Aula de revisão</a>
     <template x-if="fase === 'prova'">
       <span class="timer" :class="alerta" title="Tempo restante" x-text="'⏱ ' + relogio"></span>
     </template>
